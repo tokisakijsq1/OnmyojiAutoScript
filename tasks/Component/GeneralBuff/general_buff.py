@@ -20,6 +20,8 @@ SWITCH_AREA_X = 848
 SWITCH_AREA_W = 48
 # 按钮发光色(淡黄 ≈243,239,195)占行内按钮区的比例: 实测开启态任意旋转角 >=0.126, 关闭态 <=0.019
 SWITCH_ON_GLOW_RATIO = 0.06
+# 2026-11-28: soul 未匹配到御魂行时每次向下滑一屏再重找, 最多重试次数(列表到底后模板自然失配, 耗尽即放弃)
+SOUL_SCROLL_RETRY = 3
 
 
 class GeneralBuff(BaseTask, GeneralBuffAssets):
@@ -247,6 +249,14 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
         logger.info(f'{"Open" if is_open else "Close"} soul buff')
         self.screenshot()
         area = self.get_area_image(self.I_SOUL)
+        if not area:
+            # 2026-11-28: 面板停留位置可能不含御魂行(如停留在列表底部), 向下滑一屏重找; 手指上滑=列表下滚
+            for _ in range(SOUL_SCROLL_RETRY):
+                self.device.swipe(p2=(530, 140), p1=(580, 430))
+                time.sleep(1)
+                area = self.get_area_image(self.I_SOUL)
+                if area:
+                    break
         if not area:
             logger.warning('No soul buff')
             return None
