@@ -47,7 +47,7 @@ class ScriptTask(GeneralBattle, GeneralInvite, GeneralBuff, GeneralRoom, GameUi,
             if config.orochi_config.soul_buff_enable:
                 self.goto_page(page_main)
                 self.open_buff()
-                self.soul(is_open=True)
+                self.soul(is_open=True, scroll_find=True)
                 self.close_buff()
 
         success = True
@@ -69,7 +69,7 @@ class ScriptTask(GeneralBattle, GeneralInvite, GeneralBuff, GeneralRoom, GameUi,
         if config.orochi_config.soul_buff_enable:
             self.goto_page(page_main)
             self.open_buff()
-            self.soul(is_open=False)
+            self.soul(is_open=False, scroll_find=True)
             self.close_buff()
         # 下一次运行时间
         if success:
