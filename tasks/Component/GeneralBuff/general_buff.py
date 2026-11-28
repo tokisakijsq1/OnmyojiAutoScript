@@ -250,9 +250,11 @@ class GeneralBuff(BaseTask, GeneralBuffAssets):
         self.screenshot()
         area = self.get_area_image(self.I_SOUL)
         if not area:
-            # 2026-11-28: 面板停留位置可能不含御魂行(如停留在列表底部), 向下滑一屏重找; 手指上滑=列表下滚
+            # 2026-11-28: 面板停留位置可能不含御魂行(如停留在列表底部), 向下滑一段重找, 每滑一次都重新检测
+            # 距离=用户箭头示意(y430->170约260px, 面板一屏); speed=3即≈300px/s慢速匀速(默认15会判定为甩动,
+            # 列表惯性滚到底); end_hold=200抬手前终点停留200ms归零惯性; x<=600避开右侧"点时间条也能切换"的开关区
             for _ in range(SOUL_SCROLL_RETRY):
-                self.device.swipe(p2=(530, 140), p1=(580, 430))
+                self.device.swipe(p2=(530, 170), p1=(580, 430), speed=3, end_hold=200)
                 time.sleep(1)
                 area = self.get_area_image(self.I_SOUL)
                 if area:

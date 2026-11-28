@@ -597,8 +597,9 @@ class Minitouch(Connection):
         self.minitouch_send()
 
     @retry
-    def swipe_minitouch(self, p1, p2):
-        points = insert_swipe(p0=p1, p3=p2)
+    def swipe_minitouch(self, p1, p2, speed=15, end_hold=0):
+        # 2026-11-28: min_distance须跟随speed, 否则默认10px抽稀会把<10的慢速点距钳回10px(仍判定为甩动)
+        points = insert_swipe(p0=p1, p3=p2, speed=speed, min_distance=max(1, min(10, speed)))
         builder = self.minitouch_builder
 
         builder.down(*points[0]).commit()
@@ -607,6 +608,11 @@ class Minitouch(Connection):
         for point in points[1:]:
             builder.move(*point).commit().wait(random.randint(6, 15))
         self.minitouch_send()
+
+        if end_hold:
+            # 2026-11-28: 抬手前在终点停留, 抬手速度归零, 防列表惯性滚动(fling)滑过头
+            builder.move(*p2).commit().wait(end_hold)
+            self.minitouch_send()
 
         builder.up().commit()
         self.minitouch_send()

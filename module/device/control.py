@@ -150,7 +150,12 @@ class Control(Minitouch, Adb, Scrcpy, Window):
             self.long_click_adb)
         method(x, y, duration)
 
-    def swipe(self, p1, p2, duration=(0.1, 0.2), control_name='SWIPE', distance_check=True):
+    def swipe(self, p1, p2, duration=(0.1, 0.2), control_name='SWIPE', distance_check=True, speed=None, end_hold=None):
+        """
+        :param speed: 可选, minitouch专用慢速滑动: 每10ms移动的像素数, 默认15(≈1500px/s, 快速甩动);
+                      传3即≈300px/s的慢速匀速滑动, 列表只随手指移动
+        :param end_hold: 可选, minitouch专用: 抬手前在终点停留的毫秒数, 停留后抬手无惯性(fling), 防列表滑过头
+        """
         self.handle_control_check(control_name)
         p1, p2 = ensure_int(p1, p2)
         duration = ensure_time(duration)
@@ -185,7 +190,8 @@ class Control(Minitouch, Adb, Scrcpy, Window):
                 return
 
         if method == 'minitouch':
-            self.swipe_minitouch(p1, p2)
+            self.swipe_minitouch(p1, p2, speed=15 if speed is None else speed,
+                                 end_hold=0 if end_hold is None else end_hold)
         elif method == 'window_message':
             self.swipe_window_message(p1, p2)
         elif method == 'uiautomator2':
