@@ -519,6 +519,10 @@ class ScriptTask(ExtendGreenMark, GameUi, SwitchSoul, DokanSceneDetector):
                 # 借用下,猜测是一样的确定按钮,如果不一样,会卡住
                 self.ui_click_until_disappear(self.I_RYOU_DOKAN_QUIT_BATTLE_ENSURE, interval=2)
                 continue
+            # 2026-12-01: 地图左上退出弹的是旧版"确认"(同 quit_battle 并列), 漏了它会反复点返回箭头
+            if self.appear(self.I_RYOU_DOKAN_QUIT_BATTLE_ENSURE_OLD):
+                self.ui_click_until_disappear(self.I_RYOU_DOKAN_QUIT_BATTLE_ENSURE_OLD, interval=2)
+                continue
             if self.appear(self.I_RYOU_DOKAN_DOKAN_QUIT):
                 self.click(self.I_RYOU_DOKAN_DOKAN_QUIT, interval=3)
                 continue
@@ -851,6 +855,37 @@ class ScriptTask(ExtendGreenMark, GameUi, SwitchSoul, DokanSceneDetector):
             count = -1
         self.config.dokan.attack_count_config.set_attack_count(count, self.config.save)
         return count
+
+    def exit_battle(self, skip_first: bool = False) -> bool:
+        """ 观战超时后退出观战, 落回道馆地图交给上层重新挑战
+
+            不复用 GeneralBattle.exit_battle: 基类是"先点退出箭头, 箭头不见了才看确认", 而道馆地图
+            左上的返回箭头与观战退出按钮同位同样式(都命中 I_EXIT)且不被弹窗遮挡——观战退出落回地图后
+            基类继续点, 弹出"退出后将无法领取本次道馆突破奖励,确认退出?", 其旧版"确认"按钮不命中通用
+            I_UI_CONFIRM(实机 0.407), 箭头又一直命中(0.851), 于是无限点箭头到 GameTooManyClickError
+            (2026-12-01 oas1 实机, log/error/1796125076952).
+            这里每轮先判"已回到道馆地图"(I_RYOU_DOKAN_CENTER_TOP 地图标题, 观战时不命中)即停,
+            再看确认弹窗(通用 / 道馆新版"确定" / 道馆旧版"确认" 任一命中即点), 都没有才点退出箭头
+        """
+        if skip_first:
+            self.screenshot()
+        if not self.appear(self.I_EXIT):
+            return False
+        logger.info(f"Click {self.I_EXIT.name}")
+        while 1:
+            self.screenshot()
+            # 已回到道馆地图: 这里的左上箭头再点就是退出道馆了, 停
+            if self.appear(self.I_RYOU_DOKAN_CENTER_TOP):
+                break
+            if self.appear_then_click(self.I_UI_CONFIRM, interval=1.5):
+                continue
+            if self.appear_then_click(self.I_RYOU_DOKAN_QUIT_BATTLE_ENSURE, interval=1.5):
+                continue
+            if self.appear_then_click(self.I_RYOU_DOKAN_QUIT_BATTLE_ENSURE_OLD, interval=1.5):
+                continue
+            # 还在观战才点退出箭头; 箭头与弹窗都没有(过场)就干等, 首次点击已清掉 PAUSE, 60s 无点击由 stuck 检测兜底
+            self.appear_then_click(self.I_EXIT, interval=1.5)
+        return True
 
     def quit_battle(self):
         """
