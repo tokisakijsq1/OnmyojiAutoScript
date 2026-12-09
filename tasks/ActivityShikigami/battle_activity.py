@@ -2,7 +2,6 @@
 # 当期爬塔(磐长故地)专用的战斗结算扩展。
 # 只挂在本任务 ScriptTask 上, 通过 MRO 覆盖共享 Battle 的 _bw_success_activity,
 # 不改动 tasks/Component/GeneralBattle 共享文件; 下次活动改版时本文件随素材一起更新/废弃。
-import random
 from time import sleep
 
 from cached_property import cached_property
@@ -52,12 +51,13 @@ class ActivityBattle:
 
         logger.info('Win battle (activity reward)')
         timer = Timer(20).start()
-        grid_seen_timer = None  # 网格页最近一次被识别的时间源, 兜底随机点击只在6s内生效
+        grid_seen_timer = None  # 网格页最近一次被识别的时间源, 模板失配兜底只在6s内生效
         while 1:
             self.screenshot()
 
             # 胜利结算界面(若出现)先点掉
             if self.appear_then_click(self.I_WIN, interval=1):
+                sleep(0.5)
                 continue
 
             # 不小心点到了具体的奖励, 会弹出物品详情(内含"获取途径"), 点左侧空白关闭
@@ -65,31 +65,22 @@ class ActivityBattle:
                 self.screenshot()
                 if self.appear(self.I_END_FIX_1) or self.appear(self.I_END_FIX_2) or self.appear(self.I_END_FIX_3):
                     self.click(self.C_REWARD_2, interval=2.5)
+                    sleep(0.5)
                 continue
 
-            if self.reward_grid_appear():
+            if self.reward_grid_appear() or self.appear(self.I_UI_REWARD):
+                # 2026-12-09 用户要求(第二次): 结算期禁止随机点击(随机落点过场后会命中别的页面元素,
+                # 已两次实机事故: 误入体力塔/裸面准备页), 只点"点击屏幕继续"固定安全位,
+                # 一次一次点, 每次点击间隔0.5s, 点完重新识别还在结算界面才再点
                 grid_seen_timer = Timer(6).start()
-                # 2026-12-09 用户要求: 点一次后等1s再识别, 还在结算界面才再点,
-                # 防连续点击落在过场动画后的地图页上(误入体力塔/误点门票区)
-                if self.click(self.C_GRID_CONTINUE, interval=2):
-                    sleep(1)
-                continue
-
-            if self.appear(self.I_UI_REWARD):
-                # 奖励浮窗(小窗): 随机点击, 复用更大的网格禁区更安全
-                grid_seen_timer = grid_seen_timer or Timer(6).start()
-                if random.random() < 0.02:
-                    x, y = self._exclude_click_grid.coord()
-                    self.device.click(x=x, y=y, control_name='reward_grid_click')
-                    continue
-                if self.click(self._exclude_click_grid, interval=2.5):
-                    sleep(1)
+                if self.click(self.C_GRID_CONTINUE, interval=0.5):
+                    sleep(0.5)
                 continue
 
             if grid_seen_timer is not None and not grid_seen_timer.reached():
-                # 模板全失配但网格页刚出现过: 随机点击兜底, 排除奖励网格禁区
-                if self.click(self._exclude_click_grid, interval=2.5):
-                    sleep(1)
+                # 模板全失配但网格页刚出现过: 同样只点固定安全位
+                if self.click(self.C_GRID_CONTINUE, interval=0.5):
+                    sleep(0.5)
                 continue
 
             if not self.appear(self.I_END_FIX_2):
