@@ -309,30 +309,21 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         """
             更新前请先看 ./README.md
         2026-12 改版: 活动页1点"战斗"(罪狱试炼红框, I_TO_BATTLE_AP) -> 体力爬塔页(左上标题 I_CHECK_BATTLE_AP)
-        单页循环: 左下"剩余N次"(O_REMAIN_AP)检查 -> 锁阵容 -> 点挑战(O_FIRE_AP) -> 等结算(与门票塔同款网格)
-        -> 回本页再点; 结算后不退回活动页1; 资源不足弹窗点取消(点确定会跳购买页), 连续3轮按耗尽收工
+        单页循环: 锁阵容 -> 点挑战(O_FIRE_AP) -> 等结算(与门票塔同款网格) -> 回本页再点;
+        结算后不退回活动页1; 停止条件只看调度器次数/时间(put_status), 体力一般用不完不做剩余次数OCR(用户拍板)
         """
         logger.hr('Start run climb type AP', 1)
         self.enter_ap_page()
         self.switch_soul(self.I_BATTLE_MAIN_TO_RECORDS, self.I_CHECK_BATTLE_AP)
 
         ocr_limit_timer = Timer(1).start()
-        cancel_count = 0
         while 1:
             self.screenshot()
             self.put_status()
             # --------------------------------------------------------------
-            # 体力不足等资源确认弹窗: 点取消(确定会跳购买页); 连续3轮视为耗尽收工
-            if self.appear(self.I_UI_CONFIRM) or self.appear(self.I_UI_CONFIRM_SAMLL):
-                if not self.appear_then_click(self.I_UI_CANCEL, interval=1):
-                    logger.warning('AP confirm dialog has no cancel (resource empty), stop run')
-                    break
-                cancel_count += 1
-                if cancel_count >= 3:
-                    logger.warning('AP resource confirm dialog keeps popping, stop run')
-                    break
+            if (self.appear_then_click(self.I_UI_CONFIRM, interval=0.5)
+                    or self.appear_then_click(self.I_UI_CONFIRM_SAMLL, interval=0.5)):
                 continue
-            cancel_count = 0
             if self.ui_reward_appear_click():
                 continue
             # 战后大奖励网格页保险 (battle_wait 结算钩子漏网时兜底翻页)
@@ -350,10 +341,7 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
                         or self.appear_then_click(self.I_SHI, interval=4)):
                     continue
                 continue
-            # 体力页: 剩余次数检查 -> 锁阵容 -> 开打
-            if not self.check_ap_remain():
-                logger.warning(f'No ap attempts left, wait for next time')
-                break
+            # 体力页: 锁阵容 -> 开打 (停止只看调度器次数/时间)
             self.lock_team(self.conf.general_battle)
             if self.conf.general_climb.random_sleep:
                 random_sleep(probability=0.2)
@@ -382,21 +370,9 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
                 continue
             sleep(1)
 
-    def check_ap_remain(self) -> bool:
-        """
-        2026-12 体力爬塔: 读左下"剩余N次"(O_REMAIN_AP roi (305,588,50,26)), 读到0时隔1s复读
-        一次再判定, 防弹窗/转场帧遮挡误读成假0提前收工 (契灵假0教训); OCR持续失败按0处理,
-        宁可提前收工不空点
-        :return: True 可以运行 or False
-        """
-        remain = self.O_REMAIN_AP.ocr_digit(self.device.image)
-        if remain > 0:
-            return True
-        sleep(1)
-        self.screenshot()
-        remain = self.O_REMAIN_AP.ocr_digit(self.device.image)
-        logger.info(f'AP remain attempts: {remain}')
-        return remain > 0
+    # 2026-12 用户拍板: 体力爬塔停止条件只看调度器次数(ap_limit)/时间(limit_time, put_status 兜底),
+    # 体力一般用不完, check_ap_remain 剩余次数OCR门控已删除;
+    # O_REMAIN_AP roi (305,588,50,26) 已按当期页面校准留作备用
 
     def _run_boss(self):
         """
