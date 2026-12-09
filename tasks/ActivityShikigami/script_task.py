@@ -188,6 +188,31 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
             self.recover_leftover_battle()
             self.goto_page(page)
 
+    def act_main_tag_appear(self) -> bool:
+        """
+        活动页1判据: "探索"标签(门票塔入口)火光动画亮暗两相位模板任一命中
+        2026-12-09 实机: 暗相位主模板跌到 0.80x 以下(余量薄), 暗相位备用模板补位
+        """
+        return self.appear(self.I_TO_BATTLE_MAIN) or self.appear(self.I_TO_BATTLE_MAIN_ALT)
+
+    def act_main_tag_click(self, interval: float) -> bool:
+        """点活动页1"探索"标签(门票塔入口), 双相位模板"""
+        if self.appear_then_click(self.I_TO_BATTLE_MAIN, interval=interval):
+            return True
+        return self.appear_then_click(self.I_TO_BATTLE_MAIN_ALT, interval=interval)
+
+    def ap_entry_tag_click(self, interval: float) -> bool:
+        """
+        点活动页1"战斗"标签(体力塔入口), 火焰动画三相位模板
+        2026-12-09 实机: 单模板在动画相位间跌到 0.671/0.58 以下, enter_ap_page 无点击静默空转
+        (卡活动页1), 三相位模板任一命中即点
+        """
+        if self.appear_then_click(self.I_TO_BATTLE_AP, interval=interval):
+            return True
+        if self.appear_then_click(self.I_TO_BATTLE_AP_ALT, interval=interval):
+            return True
+        return self.appear_then_click(self.I_TO_BATTLE_AP_ALT2, interval=interval)
+
     def goto_climb_act(self):
         """
         2026-12 改版: 庭院入口点击后新增入场动画(~3s), page导航的4s到达等待窗不够,
@@ -198,7 +223,7 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         logger.hr('Goto climb activity main', 2)
         for _ in range(12):
             self.screenshot()
-            if self.appear(self.I_TO_BATTLE_MAIN):
+            if self.act_main_tag_appear():
                 return
             # 上次异常退出可能停在战斗中, 先接管打完 (与 goto_page_safe 同职责)
             if self.recover_leftover_battle():
@@ -298,7 +323,7 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
             # 转场/剧情/每日门票弹窗走跳过链; 不在两层时从活动页1/庭院重新进入
             if self.skip_story():
                 continue
-            if (self.appear_then_click(self.I_TO_BATTLE_MAIN, interval=4)
+            if (self.act_main_tag_click(4)
                     or self.appear_then_click(self.I_SHI, interval=4)):
                 continue
             continue
@@ -337,7 +362,7 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
             if not self.appear(self.I_CHECK_BATTLE_AP):
                 if self.skip_story():
                     continue
-                if (self.appear_then_click(self.I_TO_BATTLE_AP, interval=4)
+                if (self.ap_entry_tag_click(4)
                         or self.appear_then_click(self.I_SHI, interval=4)):
                     continue
                 continue
@@ -353,15 +378,16 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         """
         2026-12 进体力塔路径: 活动页1点"战斗"(罪狱试炼红框) -> 体力爬塔页(左上标题判据)
         途中公告/剧情/每日门票弹窗走跳过链; 庭院兜底点入口等动画3s
+        轮数上限防空转(标签动画相位全失配时无点击会静默循环)
         """
-        while 1:
+        for _ in range(15):
             self.screenshot()
             if self.appear(self.I_CHECK_BATTLE_AP):
                 return
             if self.skip_story():
                 sleep(1)
                 continue
-            if self.appear_then_click(self.I_TO_BATTLE_AP, interval=1.5):
+            if self.ap_entry_tag_click(1.5):
                 sleep(1)
                 continue
             # 庭院兜底: 入口动画等3s
@@ -369,6 +395,7 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
                 sleep(3)
                 continue
             sleep(1)
+        logger.warning('enter_ap_page: ap page not confirmed after 15 rounds')
 
     # 2026-12 用户拍板: 体力爬塔停止条件只看调度器次数(ap_limit)/时间(limit_time, put_status 兜底),
     # 体力一般用不完, check_ap_remain 剩余次数OCR门控已删除;
@@ -470,8 +497,9 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         """
         2026-12 改版进战路径: 活动页1点"探索"(牌中幻境红框) -> 地图页点"探索 牌中幻境"行 -> 战斗事件页
         活动页1->地图页可能播剧情动画(跳过链处理); 每日门票弹窗(获得奖励+归席补给粉叉)同链处理
+        轮数上限防空转(标签动画相位全失配时无点击会静默循环)
         """
-        while 1:
+        for _ in range(15):
             self.screenshot()
             if self.appear(self.I_CHECK_BATTLE_MAIN):
                 return
@@ -481,7 +509,7 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
             if self.appear_then_click(self.I_TO_BATTLE_MAIN_2, interval=1.5):
                 sleep(1)
                 continue
-            if self.appear_then_click(self.I_TO_BATTLE_MAIN, interval=1.5):
+            if self.act_main_tag_click(1.5):
                 sleep(1)
                 continue
             # 庭院兜底: 入口动画等3s
@@ -489,6 +517,7 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
                 sleep(3)
                 continue
             sleep(1)
+        logger.warning('enter_climb_battle: battle event page not confirmed after 15 rounds')
 
     def skip_story(self) -> bool:
         """

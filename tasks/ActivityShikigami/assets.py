@@ -88,6 +88,12 @@ class ActivityShikigamiAssets:
 	I_GRID_ANCHOR_BOSS = RuleImage(roi_front=(556,679,168,29), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_boss.png")
 	# 2026-12 stamina tower entry tag on act main page
 	I_TO_BATTLE_AP = RuleImage(roi_front=(246,490,20,53), roi_back=(206,430,120,170), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_ap.png")
+	# 2026-12 ticket entry tag dim-glow phase (fire animation flicker backup, 2026-12-09 实机卡活动页1补)
+	I_TO_BATTLE_MAIN_ALT = RuleImage(roi_front=(300,296,21,50), roi_back=(206,170,165,221), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_main_alt.png")
+	# 2026-12 stamina entry tag dim-glow phase (fire animation flicker backup, 2026-12-09 实机卡活动页1补)
+	I_TO_BATTLE_AP_ALT = RuleImage(roi_front=(246,490,20,53), roi_back=(206,430,120,170), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_ap_alt.png")
+	# 2026-12 stamina entry tag third glow phase (fire animation flicker backup, 2026-12-09 实机卡活动页1补)
+	I_TO_BATTLE_AP_ALT2 = RuleImage(roi_front=(246,490,20,53), roi_back=(206,430,120,170), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_ap_alt2.png")
 	# 2026-12 stamina tower page top-left title
 	I_CHECK_BATTLE_AP = RuleImage(roi_front=(150,18,130,36), roi_back=(0,0,420,90), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_ap.png")
 	# 2026-12 stamina page team unlocked diamond (locked state asset pending user screenshot)

@@ -286,5 +286,32 @@
     "method": "Template matching",
     "threshold": 0.8,
     "description": "2026-12 stamina page team unlocked diamond (locked state asset pending user screenshot)"
+  },
+  {
+    "itemName": "to_battle_ap_alt",
+    "imageName": "as_to_battle_ap_alt.png",
+    "roiFront": "246,490,20,53",
+    "roiBack": "206,430,120,170",
+    "method": "Template matching",
+    "threshold": 0.75,
+    "description": "2026-12 stamina entry tag dim-glow phase (fire animation flicker backup)"
+  },
+  {
+    "itemName": "to_battle_main_alt",
+    "imageName": "as_to_battle_main_alt.png",
+    "roiFront": "300,296,21,50",
+    "roiBack": "206,170,165,221",
+    "method": "Template matching",
+    "threshold": 0.75,
+    "description": "2026-12 ticket entry tag dim-glow phase (fire animation flicker backup)"
+  },
+  {
+    "itemName": "to_battle_ap_alt2",
+    "imageName": "as_to_battle_ap_alt2.png",
+    "roiFront": "246,490,20,53",
+    "roiBack": "206,430,120,170",
+    "method": "Template matching",
+    "threshold": 0.75,
+    "description": "2026-12 stamina entry tag third glow phase (fire animation flicker backup)"
   }
 ]
