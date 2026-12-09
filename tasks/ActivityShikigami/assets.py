@@ -58,8 +58,8 @@ class ActivityShikigamiAssets:
 	I_CHECK_BATTLE_MAIN = RuleImage(roi_front=(1116,548,96,51), roi_back=(1054,482,216,238), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_main.png")
 	# check_battle_boss 
 	I_CHECK_BATTLE_BOSS = RuleImage(roi_front=(98,17,146,39), roi_back=(0,0,420,90), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_boss.png")
-	# battle_main_to_records 
-	I_BATTLE_MAIN_TO_RECORDS = RuleImage(roi_front=(1014,565,43,40), roi_back=(980,540,100,90), threshold=0.7, method="Template matching", file="./tasks/ActivityShikigami/as/as_battle_main_to_records.png")
+	# battle_main_to_records
+	I_BATTLE_MAIN_TO_RECORDS = RuleImage(roi_front=(1002,521,43,40), roi_back=(960,495,120,110), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_battle_main_to_records.png")
 	# to_battle_main_2 
 	I_TO_BATTLE_MAIN_2 = RuleImage(roi_front=(23,111,240,37), roi_back=(2,78,320,113), threshold=0.65, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_main_2.png")
 	# confirm_skip 

@@ -137,11 +137,11 @@
   {
     "itemName": "battle_main_to_records",
     "imageName": "as_battle_main_to_records.png",
-    "roiFront": "1014,565,43,40",
-    "roiBack": "980,540,100,90",
+    "roiFront": "1002,521,43,40",
+    "roiBack": "960,495,120,110",
     "method": "Template matching",
-    "threshold": 0.7,
-    "description": "battle_main_to_records"
+    "threshold": 0.8,
+    "description": "2026-12 records entry fox icon on battle event page"
   },
   {
     "itemName": "to_battle_main_2",
