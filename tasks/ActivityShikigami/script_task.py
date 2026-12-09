@@ -587,10 +587,18 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         """
         2026-12 爬塔开战通用: 点挑战直到按钮消失(进准备页/直接开打), 之后不做战斗过程识别,
         直接 run_battle_wait 等战斗结束奖励结算
+        2026-12-09 实机: 游戏侧偶发吞点/延迟处理挑战点击(结算奖励飞出动画收尾吞输入,
+        A卡GPU争用家族, 实测一次延迟48s才进准备页); 旧版5轮轮询耗尽后进 battle_wait,
+        而 battle_wait 里没有钩子会再点挑战 → 彻底吞点时死等300s卡死重启。
+        改为挑战按钮消失才收(40s总上限兜底), 被吞的点击按 interval 冷却自动补点
         """
-        for _ in range(5):
+        timer = Timer(40).start()
+        while 1:
             self.screenshot()
             if not self.ocr_appear(fire_ocr):
+                break
+            if timer.reached():
+                logger.warning(f'Start battle fire: button still visible after 40s, continue to battle_wait')
                 break
             self.ocr_appear_click(fire_ocr, interval=2)
         return self.run_battle_wait()
