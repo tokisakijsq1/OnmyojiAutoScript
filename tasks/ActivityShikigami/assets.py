@@ -23,8 +23,12 @@ class ActivityShikigamiAssets:
 	C_RANDOM_ALL = RuleClick(roi_front=(42,94,1207,543), roi_back=(42,94,1207,543), name="random_all")
 	# grid_reward_area 
 	C_GRID_REWARD_AREA = RuleClick(roi_front=(223,56,867,599), roi_back=(223,56,867,599), name="grid_reward_area")
-	# grid_continue 
+	# grid_continue
 	C_GRID_CONTINUE = RuleClick(roi_front=(560,670,160,40), roi_back=(560,670,160,40), name="grid_continue")
+	# 2026-12 settlement no-click zone: map page ticket counter area (user blue box 1)
+	C_SETTLEMENT_BLOCK_TOPRIGHT = RuleClick(roi_front=(735,8,540,100), roi_back=(735,8,540,100), name="settlement_block_topright")
+	# 2026-12 settlement no-click zone: map page stamina entry row (user blue box 2)
+	C_SETTLEMENT_BLOCK_LEFT = RuleClick(roi_front=(3,145,405,170), roi_back=(3,145,405,170), name="settlement_block_left")
 
 
 	# Image Rule Assets

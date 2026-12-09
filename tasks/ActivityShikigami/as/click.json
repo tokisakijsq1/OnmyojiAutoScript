@@ -40,5 +40,17 @@
     "roiFront": "560,670,160,40",
     "roiBack": "560,670,160,40",
     "description": "grid_continue"
+  },
+  {
+    "itemName": "settlement_block_topright",
+    "roiFront": "735,8,540,100",
+    "roiBack": "735,8,540,100",
+    "description": "2026-12 settlement no-click zone: map page ticket counter area (user blue box 1)"
+  },
+  {
+    "itemName": "settlement_block_left",
+    "roiFront": "3,145,405,170",
+    "roiBack": "3,145,405,170",
+    "description": "2026-12 settlement no-click zone: map page stamina entry row (user blue box 2)"
   }
 ]

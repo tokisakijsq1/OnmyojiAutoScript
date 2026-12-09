@@ -3,6 +3,7 @@
 # 只挂在本任务 ScriptTask 上, 通过 MRO 覆盖共享 Battle 的 _bw_success_activity,
 # 不改动 tasks/Component/GeneralBattle 共享文件; 下次活动改版时本文件随素材一起更新/废弃。
 import random
+from time import sleep
 
 from cached_property import cached_property
 
@@ -28,9 +29,12 @@ class ActivityBattle:
 
     @cached_property
     def _exclude_click_grid(self) -> RuleClickExclude:
-        """随机点击兜底: 排除奖励网格禁区(蓝框区域)"""
-        return RuleClickExclude([self.C_GRID_REWARD_AREA], name='exclude_click_grid',
-                                strategy='rejection', distribution='uniform')
+        """随机点击兜底: 排除奖励网格禁区(蓝框区域) + 结算误点禁区
+        (右上门票计数区/左侧体力塔入口行: 结算期点击落在过场后的地图页同坐标,
+        会误购门票或误入体力爬塔, 2026-12-09 实机, 用户蓝框标定)"""
+        return RuleClickExclude(
+            [self.C_GRID_REWARD_AREA, self.C_SETTLEMENT_BLOCK_TOPRIGHT, self.C_SETTLEMENT_BLOCK_LEFT],
+            name='exclude_click_grid', strategy='rejection', distribution='uniform')
 
     def _bw_success_activity(self, pub, pri) -> HookSignal:
         """
@@ -65,7 +69,10 @@ class ActivityBattle:
 
             if self.reward_grid_appear():
                 grid_seen_timer = Timer(6).start()
-                self.click(self.C_GRID_CONTINUE, interval=2)
+                # 2026-12-09 用户要求: 点一次后等1s再识别, 还在结算界面才再点,
+                # 防连续点击落在过场动画后的地图页上(误入体力塔/误点门票区)
+                if self.click(self.C_GRID_CONTINUE, interval=2):
+                    sleep(1)
                 continue
 
             if self.appear(self.I_UI_REWARD):
@@ -75,12 +82,14 @@ class ActivityBattle:
                     x, y = self._exclude_click_grid.coord()
                     self.device.click(x=x, y=y, control_name='reward_grid_click')
                     continue
-                self.click(self._exclude_click_grid, interval=2.5)
+                if self.click(self._exclude_click_grid, interval=2.5):
+                    sleep(1)
                 continue
 
             if grid_seen_timer is not None and not grid_seen_timer.reached():
                 # 模板全失配但网格页刚出现过: 随机点击兜底, 排除奖励网格禁区
-                self.click(self._exclude_click_grid, interval=2.5)
+                if self.click(self._exclude_click_grid, interval=2.5):
+                    sleep(1)
                 continue
 
             if not self.appear(self.I_END_FIX_2):

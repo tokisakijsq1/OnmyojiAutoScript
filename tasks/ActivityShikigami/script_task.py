@@ -320,6 +320,12 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
                 self.appear_then_click(self.I_TO_BATTLE_MAIN_2, interval=1.5)
                 sleep(1)
                 continue
+            # 误入体力爬塔页(结算期误点等): 左上黄返回回地图页 (2026-12-09 实机)
+            if self.appear(self.I_CHECK_BATTLE_AP):
+                logger.warning('Accidentally entered AP tower in pass mode, back to map page')
+                self.appear_then_click(self.I_UI_BACK_YELLOW, interval=1.5)
+                sleep(1)
+                continue
             # 转场/剧情/每日门票弹窗走跳过链; 不在两层时从活动页1/庭院重新进入
             if self.skip_story():
                 continue
