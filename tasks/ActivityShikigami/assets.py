@@ -102,6 +102,8 @@ class ActivityShikigamiAssets:
 	I_CHECK_BATTLE_AP = RuleImage(roi_front=(150,18,130,36), roi_back=(0,0,420,90), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_ap.png")
 	# 2026-12 stamina page team unlocked diamond (locked state asset pending user screenshot)
 	I_AP_UNLOCK = RuleImage(roi_front=(792,648,35,35), roi_back=(755,622,115,80), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_ap_unlock.png")
+	# 2026-12 stamina page team locked diamond (user screenshot 2026-12-09)
+	I_AP_LOCK = RuleImage(roi_front=(792,648,35,35), roi_back=(755,622,115,80), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_ap_lock.png")
 
 
 	# Image Rule Assets

@@ -621,17 +621,18 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
     def lock_team(self, battle_conf: GeneralBattleConfig):
         """
         点挑战前检查阵容锁定状态 (2026-10 准备页/BOSS页底部"阵容"钻石开关):
-        锁定态/解锁态同位不同形, pass页与boss页素材分别一对, 互斥验证
-        - 配置了使用预设 -> 需要解锁: 见锁就点, 点击后等解锁态出现确认
-        - 未配置预设 -> 需要锁定: 见解锁态就点, 点击后等锁定态出现确认
-        2026-12 体力页(ap)阵容钻石与门票页不同款且锁定态素材待用户补图: 只带解锁态模板
-        (I_AP_UNLOCK), 点解锁后以"解锁态图标消失"认定已锁定(ap 锁定后不能盲切, 会切回去);
-        需要解锁但看不到解锁态时盲点一次碰运气
+        锁定态/解锁态同位不同形, pass页/boss页/ap页素材各一对, 互斥验证, 点击后等对侧状态出现确认
+        - 配置了使用预设 -> 需要解锁: 见锁就点
+        - 未配置预设 -> 需要锁定: 见解锁态就点, 点完等锁定态出现再返回
+        ⭐2026-12-09 实机教训: ap 曾缺锁定态模板走单态模式, 用户锁定的阵容"两态都未识别"
+        落进盲切兜底被脚本主动点成解锁态(日志盲切×2-3/场); 双态模板补齐后此路径正常场次不再触达
         """
         if self.climb_type == 'boss':
             lock_asset, unlock_asset = self.I_BOSS_LOCK, self.I_BOSS_UNLOCK
         elif self.climb_type == 'ap':
-            lock_asset, unlock_asset = None, self.I_AP_UNLOCK
+            # 2026-12 体力页阵容钻石与门票页不同款: 锁定态=紫菱金挂锁 I_AP_LOCK / 解锁态=暗菱金8字 I_AP_UNLOCK
+            # (用户 2026-12-09 双态截图裁剪互验 1.0/0.351; 此前缺锁定态模板时"两态未识别盲切"会主动解锁用户已锁的阵容)
+            lock_asset, unlock_asset = self.I_AP_LOCK, self.I_AP_UNLOCK
         else:
             lock_asset, unlock_asset = self.I_LOCK, self.I_UNLOCK
         enable_preset = getattr(battle_conf, f"enable_{self.climb_type}_preset", False)
