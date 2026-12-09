@@ -259,5 +259,32 @@
     "method": "Template matching",
     "threshold": 0.8,
     "description": "2026-10 boss reward grid continue text anchor"
+  },
+  {
+    "itemName": "to_battle_ap",
+    "imageName": "as_to_battle_ap.png",
+    "roiFront": "246,490,20,53",
+    "roiBack": "206,430,120,170",
+    "method": "Template matching",
+    "threshold": 0.75,
+    "description": "2026-12 stamina tower entry tag on act main page"
+  },
+  {
+    "itemName": "check_battle_ap",
+    "imageName": "as_check_battle_ap.png",
+    "roiFront": "150,18,130,36",
+    "roiBack": "0,0,420,90",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "2026-12 stamina tower page top-left title"
+  },
+  {
+    "itemName": "ap_unlock",
+    "imageName": "as_ap_unlock.png",
+    "roiFront": "792,648,35,35",
+    "roiBack": "755,622,115,80",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "2026-12 stamina page team unlocked diamond (locked state asset pending user screenshot)"
   }
 ]

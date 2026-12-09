@@ -308,35 +308,95 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
     def _run_ap(self):
         """
             更新前请先看 ./README.md
+        2026-12 改版: 活动页1点"战斗"(罪狱试炼红框, I_TO_BATTLE_AP) -> 体力爬塔页(左上标题 I_CHECK_BATTLE_AP)
+        单页循环: 左下"剩余N次"(O_REMAIN_AP)检查 -> 锁阵容 -> 点挑战(O_FIRE_AP) -> 等结算(与门票塔同款网格)
+        -> 回本页再点; 结算后不退回活动页1; 资源不足弹窗点取消(点确定会跳购买页), 连续3轮按耗尽收工
         """
-        logger.hr(f'Start run climb type AP')
-        self.ui_clicks([self.I_TO_BATTLE_MAIN, self.I_TO_BATTLE_MAIN_2],
-                       stop=self.I_CHECK_BATTLE_MAIN, interval=1)
-        self.switch_soul(self.I_BATTLE_MAIN_TO_RECORDS, self.I_CHECK_BATTLE_MAIN)
-        # 2026-12 改版: 界面内不能切换体力爬塔, switch_climb_mode_in_game 已删除
+        logger.hr('Start run climb type AP', 1)
+        self.enter_ap_page()
+        self.switch_soul(self.I_BATTLE_MAIN_TO_RECORDS, self.I_CHECK_BATTLE_AP)
 
         ocr_limit_timer = Timer(1).start()
+        cancel_count = 0
         while 1:
             self.screenshot()
             self.put_status()
             # --------------------------------------------------------------
+            # 体力不足等资源确认弹窗: 点取消(确定会跳购买页); 连续3轮视为耗尽收工
+            if self.appear(self.I_UI_CONFIRM) or self.appear(self.I_UI_CONFIRM_SAMLL):
+                if not self.appear_then_click(self.I_UI_CANCEL, interval=1):
+                    logger.warning('AP confirm dialog has no cancel (resource empty), stop run')
+                    break
+                cancel_count += 1
+                if cancel_count >= 3:
+                    logger.warning('AP resource confirm dialog keeps popping, stop run')
+                    break
+                continue
+            cancel_count = 0
+            if self.ui_reward_appear_click():
+                continue
+            # 战后大奖励网格页保险 (battle_wait 结算钩子漏网时兜底翻页)
+            if self.reward_grid_appear():
+                self.click(self.C_GRID_CONTINUE, interval=2)
+                continue
             if not ocr_limit_timer.reached():
                 continue
             ocr_limit_timer.reset()
-            if not self.ocr_appear(self.O_FIRE):
-                self.appear_then_click(self.I_CHECK_BATTLE_MAIN, interval=4)
+            # 不在体力页: 转场/剧情走跳过链, 从活动页1/庭院重新进入
+            if not self.appear(self.I_CHECK_BATTLE_AP):
+                if self.skip_story():
+                    continue
+                if (self.appear_then_click(self.I_TO_BATTLE_AP, interval=4)
+                        or self.appear_then_click(self.I_SHI, interval=4)):
+                    continue
                 continue
-            #  --------------------------------------------------------------
-            self.lock_team(self.conf.general_battle)
-            if not self.check_tickets_enough():
-                logger.warning(f'No tickets left, wait for next time')
+            # 体力页: 剩余次数检查 -> 锁阵容 -> 开打
+            if not self.check_ap_remain():
+                logger.warning(f'No ap attempts left, wait for next time')
                 break
+            self.lock_team(self.conf.general_battle)
             if self.conf.general_climb.random_sleep:
                 random_sleep(probability=0.2)
-            if self.start_battle():
-                continue
+            self.start_battle_ap()
 
-        self.ui_click(self.I_UI_BACK_YELLOW, stop=self.I_TO_BATTLE_MAIN, interval=4.5)
+        self.exit_activity()
+
+    def enter_ap_page(self):
+        """
+        2026-12 进体力塔路径: 活动页1点"战斗"(罪狱试炼红框) -> 体力爬塔页(左上标题判据)
+        途中公告/剧情/每日门票弹窗走跳过链; 庭院兜底点入口等动画3s
+        """
+        while 1:
+            self.screenshot()
+            if self.appear(self.I_CHECK_BATTLE_AP):
+                return
+            if self.skip_story():
+                sleep(1)
+                continue
+            if self.appear_then_click(self.I_TO_BATTLE_AP, interval=1.5):
+                sleep(1)
+                continue
+            # 庭院兜底: 入口动画等3s
+            if self.appear_then_click(self.I_SHI, interval=2):
+                sleep(3)
+                continue
+            sleep(1)
+
+    def check_ap_remain(self) -> bool:
+        """
+        2026-12 体力爬塔: 读左下"剩余N次"(O_REMAIN_AP roi (305,588,50,26)), 读到0时隔1s复读
+        一次再判定, 防弹窗/转场帧遮挡误读成假0提前收工 (契灵假0教训); OCR持续失败按0处理,
+        宁可提前收工不空点
+        :return: True 可以运行 or False
+        """
+        remain = self.O_REMAIN_AP.ocr_digit(self.device.image)
+        if remain > 0:
+            return True
+        sleep(1)
+        self.screenshot()
+        remain = self.O_REMAIN_AP.ocr_digit(self.device.image)
+        logger.info(f'AP remain attempts: {remain}')
+        return remain > 0
 
     def _run_boss(self):
         """
@@ -502,11 +562,26 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         直接 run_battle_wait: 框架点"准备"(prepare options 已按 pass 关掉锁队跳过) -> 等战斗结束
         奖励结算(I_GRID_ANCHOR_3"点击屏幕继续") -> 自动回地图页
         """
+        return self.start_battle_fire(self.O_FIRE)
+
+    def start_battle_ap(self):
+        """
+        2026-12 体力爬塔开战: 体力页点"挑战"(O_FIRE_AP)到消失后直接等结算;
+        兼容"挑战直接开打"与"先进准备页"两种(有准备页时 prepare 钩子点准备, 直接开打时
+        is_in_real_battle 判真跳过), 结算后回体力页本页
+        """
+        return self.start_battle_fire(self.O_FIRE_AP)
+
+    def start_battle_fire(self, fire_ocr: RuleOcr):
+        """
+        2026-12 爬塔开战通用: 点挑战直到按钮消失(进准备页/直接开打), 之后不做战斗过程识别,
+        直接 run_battle_wait 等战斗结束奖励结算
+        """
         for _ in range(5):
             self.screenshot()
-            if not self.ocr_appear(self.O_FIRE):
+            if not self.ocr_appear(fire_ocr):
                 break
-            self.ocr_appear_click(self.O_FIRE, interval=2)
+            self.ocr_appear_click(fire_ocr, interval=2)
         return self.run_battle_wait()
 
     # @battle_wait_strategy(success='activity')
@@ -538,9 +613,14 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         锁定态/解锁态同位不同形, pass页与boss页素材分别一对, 互斥验证
         - 配置了使用预设 -> 需要解锁: 见锁就点, 点击后等解锁态出现确认
         - 未配置预设 -> 需要锁定: 见解锁态就点, 点击后等锁定态出现确认
+        2026-12 体力页(ap)阵容钻石与门票页不同款且锁定态素材待用户补图: 只带解锁态模板
+        (I_AP_UNLOCK), 点解锁后以"解锁态图标消失"认定已锁定(ap 锁定后不能盲切, 会切回去);
+        需要解锁但看不到解锁态时盲点一次碰运气
         """
         if self.climb_type == 'boss':
             lock_asset, unlock_asset = self.I_BOSS_LOCK, self.I_BOSS_UNLOCK
+        elif self.climb_type == 'ap':
+            lock_asset, unlock_asset = None, self.I_AP_UNLOCK
         else:
             lock_asset, unlock_asset = self.I_LOCK, self.I_UNLOCK
         enable_preset = getattr(battle_conf, f"enable_{self.climb_type}_preset", False)
@@ -552,20 +632,37 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
                     return
                 logger.info(f'Lock {self.climb_type} team')
                 self.appear_then_click(unlock_asset, interval=1)
+                self.screenshot()
+                if lock_asset is None:
+                    # ap 无锁定态模板: 解锁态图标消失即认定已锁定
+                    if not self.appear(unlock_asset):
+                        return
+                    continue
+                if self.appear(lock_asset):
+                    return
                 continue
-            if self.appear(lock_asset):
+            if lock_asset is not None and self.appear(lock_asset):
                 if enable_preset:
                     logger.info(f'Unlock {self.climb_type} team for preset')
                     self.appear_then_click(lock_asset, interval=1)
                     continue
                 logger.info(f'{self.climb_type} team already locked')
                 return
-            # 两态都未识别(可能被遮挡/动画中): 开预设时按已解锁跳过, 否则按位置盲切
+            # 两态都未识别(可能被遮挡/动画中/ap无锁定态模板):
+            # 开预设按盲点碰运气(ap 盲点后解锁态出现即成功), 否则按位置盲切
+            if lock_asset is None and enable_preset:
+                logger.info(f'Unlock {self.climb_type} team (blind toggle)')
+                self.click(unlock_asset, interval=1)
+                self.screenshot()
+                if self.appear(unlock_asset):
+                    logger.info(f'{self.climb_type} team unlocked (blind)')
+                    return
+                continue
             if enable_preset:
                 logger.warning(f'Lock icon not identified, assume {self.climb_type} team unlocked')
                 return
             logger.info(f'Lock {self.climb_type} team (blind toggle)')
-            self.click(lock_asset, interval=1)
+            self.click(lock_asset if lock_asset is not None else unlock_asset, interval=1)
         logger.warning('lock_team: toggle state not confirmed after 3 tries, continue anyway')
 
     def exit_activity(self):
@@ -635,10 +732,11 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         self.conf.validate_switch_preset()
         enable_preset = getattr(self.conf.general_battle, f'enable_{self.climb_type}_preset', False)
         group, team = getattr(self.conf.switch_soul_config, f'{self.climb_type}_group_team').split(',')
-        # 2026-12 门票爬塔点挑战后先进准备页(需点"准备"开打): prepare 的 lock_team 跳过会让框架
-        # 不点准备而卡死, pass 强制 False 让 prepare 钩子点准备;
-        # boss/ap 是点挑战直接进战斗, 保持原语义(未开预设时跳过准备阶段)
-        if self.climb_type == 'pass':
+        # 2026-12 门票/体力爬塔点挑战后都可能先进准备页(需点"准备"开打): prepare 的 lock_team
+        # 跳过会让框架不点准备而卡死, pass/ap 强制 False 让 prepare 钩子点准备
+        # (体力塔挑战若直接开打, is_in_real_battle 判真同样跳过, 两种兼容);
+        # boss 是点挑战直接进战斗, 保持原语义(未开预设时跳过准备阶段)
+        if self.climb_type in ('pass', 'ap'):
             lock_team_enable = False
         else:
             lock_team_enable = not enable_preset

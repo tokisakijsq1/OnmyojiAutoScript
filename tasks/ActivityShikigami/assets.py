@@ -84,8 +84,14 @@ class ActivityShikigamiAssets:
 	I_BOSS_BATTLE_ICON = RuleImage(roi_front=(392,24,29,18), roi_back=(330,0,250,90), threshold=0.85, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_battle_icon.png")
 	# 2026-10 boss battle special-suppression fox icon 
 	I_BOSS_BATTLE_ICON_2 = RuleImage(roi_front=(1036,50,77,60), roi_back=(990,30,180,140), threshold=0.85, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_battle_icon_2.png")
-	# 2026-10 boss reward grid continue text anchor 
+	# 2026-10 boss reward grid continue text anchor
 	I_GRID_ANCHOR_BOSS = RuleImage(roi_front=(556,679,168,29), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_boss.png")
+	# 2026-12 stamina tower entry tag on act main page
+	I_TO_BATTLE_AP = RuleImage(roi_front=(246,490,20,53), roi_back=(206,430,120,170), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_ap.png")
+	# 2026-12 stamina tower page top-left title
+	I_CHECK_BATTLE_AP = RuleImage(roi_front=(150,18,130,36), roi_back=(0,0,420,90), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_ap.png")
+	# 2026-12 stamina page team unlocked diamond (locked state asset pending user screenshot)
+	I_AP_UNLOCK = RuleImage(roi_front=(792,648,35,35), roi_back=(755,622,115,80), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_ap_unlock.png")
 
 
 	# Image Rule Assets
@@ -120,8 +126,8 @@ class ActivityShikigamiAssets:
 	# Ocr Rule Assets
 	# fire 
 	O_FIRE = RuleOcr(roi=(1110,560,120,75), area=(1110,560,120,75), mode="Single", method="Default", keyword="挑战", name="fire")
-	# remain_ap 
-	O_REMAIN_AP = RuleOcr(roi=(584,17,63,27), area=(583,16,63,30), mode="Digit", method="Default", keyword="", name="remain_ap")
+	# remain_ap
+	O_REMAIN_AP = RuleOcr(roi=(305,588,50,26), area=(305,588,50,26), mode="Digit", method="Default", keyword="", name="remain_ap")
 	# remain_pass
 	O_REMAIN_PASS = RuleOcr(roi=(1140,12,90,48), area=(1140,12,90,48), mode="Digit", method="Default", keyword="", name="remain_pass")
 	# remain_buy 
@@ -134,8 +140,10 @@ class ActivityShikigamiAssets:
 	O_REMAIN_AP100 = RuleOcr(roi=(922,21,112,39), area=(913,8,131,62), mode="Digit", method="Default", keyword="", name="remain_ap100")
 	# enter_ap100 
 	O_ENTER_AP100 = RuleOcr(roi=(73,98,95,32), area=(5,79,256,108), mode="Single", method="Default", keyword="将魂试炼", name="enter_ap100")
-	# 2026-10 boss page challenge button 
+	# 2026-10 boss page challenge button
 	O_FIRE_BOSS = RuleOcr(roi=(1115,585,120,75), area=(1115,585,120,75), mode="Single", method="Default", keyword="挑战", name="fire_boss")
+	# 2026-12 stamina page challenge button
+	O_FIRE_AP = RuleOcr(roi=(1115,595,120,60), area=(1115,595,120,60), mode="Single", method="Default", keyword="挑战", name="fire_ap")
 	# 2026-10 boss page extra reward counter x/100 
 	O_EXTRA_REWARD = RuleOcr(roi=(1084,654,177,42), area=(1084,654,177,42), mode="DigitCounter", method="Default", keyword="", name="extra_reward")
 

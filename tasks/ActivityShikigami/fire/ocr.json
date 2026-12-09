@@ -10,8 +10,8 @@
   },
   {
     "itemName": "remain_ap",
-    "roiFront": "584,17,63,27",
-    "roiBack": "583,16,63,30",
+    "roiFront": "305,588,50,26",
+    "roiBack": "305,588,50,26",
     "mode": "Digit",
     "method": "Default",
     "keyword": "",
@@ -88,5 +88,14 @@
     "method": "Default",
     "keyword": "",
     "description": "2026-10 boss page extra reward counter x/100"
+  },
+  {
+    "itemName": "fire_ap",
+    "roiFront": "1115,595,120,60",
+    "roiBack": "1115,595,120,60",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "挑战",
+    "description": "2026-12 stamina page challenge button"
   }
 ]
