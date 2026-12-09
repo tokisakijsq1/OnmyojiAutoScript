@@ -70,11 +70,16 @@ SCENE_MOVING_DIFF = 2.5
 SCENE_DIFF_TOP = 120
 SCENE_DIFF_SIZE = (160, 75)
 # 顶部聊天播报横幅区域(2026-11-25 用户截图红框, 实测 435,61 ~ 1083,108): 从庭院进入剧情后,
-# 按钮命中框与这块区域重叠时只点"框外露出的部分"(取禁区外最大子矩形), 整颗都被盖住才当作没看见;
-# coord() 是命中框内的随机点, 直接点可能落进播报, 所以点击前先裁出安全区
+# 按钮命中框与这块区域重叠时只点"框外露出的部分"(取按钮框∩禁区外的最大子矩形), 整颗都被
+# 盖住才当作没看见。条带必须先与按钮框求交: 否则没被压住的按钮会被扩张成大矩形, 随机点
+# 大半落在按钮外的地图上(2026-12-09 实机: 点不中问号, 人物乱走)
 CHAT_BANNER_BOX = (435, 61, 648, 47)
 # 播报外露出的子区域至少宽/高各多少像素才值得点: 太窄的缝点了也点不中按钮本体
 CHAT_BANNER_MIN_CLICKABLE = 6
+# 点击落点 = 安全区中心 ± 抖动(像素): 中心保证点在图标上, 小抖动保留拟人痕迹
+CLICK_JITTER = 2
+# 每次点击前的额外延迟(秒)(2026-12-09 用户要求): 不要连续快速点问号, 每次点击先停 0.5s
+CLICK_PRE_DELAY = 0.5
 # 诊断截图目录
 DIAGNOSIS_DIR = './log/screenshots/MainStory'
 
@@ -301,11 +306,13 @@ class ScriptTask(GameUi, GeneralBattle, MainStoryAssets):
                 courtyard.reset()
                 target = visible[0]
                 if self.appear(target, interval=STORY_CLICK_INTERVAL):
-                    # 聊天播报压住一部分时只点框外露出的部分(见 CHAT_BANNER_BOX 注释)
                     cx, cy, cw, ch = self._click_rect_outside_banner(target)
+                    # 每次点击前停 0.5s(2026-12-09 用户要求): 不要连续快速点问号
+                    time.sleep(CLICK_PRE_DELAY)
                     self._humanized_click_delay()
-                    self.device.click(cx + random_normal_distribution_int(0, cw),
-                                      cy + random_normal_distribution_int(0, ch),
+                    # 中心点(而非框内随机点): 随机点容易偏出小图标本体点到地面, 人物乱走
+                    self.device.click(cx + cw // 2 + random_normal_distribution_int(-CLICK_JITTER, CLICK_JITTER),
+                                      cy + ch // 2 + random_normal_distribution_int(-CLICK_JITTER, CLICK_JITTER),
                                       control_name=target.name)
                     clicks += 1
                     time.sleep(CLICK_SETTLE)
@@ -454,19 +461,23 @@ class ScriptTask(GameUi, GeneralBattle, MainStoryAssets):
 
     @staticmethod
     def _click_rect_outside_banner(target):
-        """聊天播报区域(CHAT_BANNER_BOX)压住按钮时, 取禁区外最大的露出子矩形作为点击区域。
+        """聊天播报区域(CHAT_BANNER_BOX)压住按钮时, 取"按钮框∩禁区外"的最大子矩形作点击区。
 
-        coord() 是命中框内的随机点, 直接点可能落进播报; 且 match() 只回写 roi_front 的 x/y,
-        裁改 roi_front 本身会污染后续匹配, 所以单独算安全矩形。四个方向的条带里挑面积最大的,
-        宽高都要达到 CHAT_BANNER_MIN_CLICKABLE 才算可点。
+        每个候选条带都先与按钮框求交: 条带必须整体落在按钮框内且与禁区不相交——否则没被
+        播报压住的按钮会被扩张成大矩形, 随机点大半落在按钮外的地图上(2026-12-09 实机踩坑)。
+        且 match() 只回写 roi_front 的 x/y, 裁改 roi_front 本身会污染后续匹配, 所以单独算。
         :return: (x, y, w, h) 或 None(整颗按钮都被播报盖住, 没有露出的部分)
         """
         x, y, w, h = target.roi_front
         bx, by, bw, bh = CHAT_BANNER_BOX
-        strips = [(x, y, w, by - y),                     # 禁点区上方
-                  (x, by + bh, w, y + h - (by + bh)),    # 禁点区下方
-                  (x, y, bx - x, h),                     # 禁点区左侧
-                  (bx + bw, y, x + w - (bx + bw), h)]    # 禁点区右侧
+        left_w = min(x + w, bx) - x              # 按钮框在禁区左侧的露出: x .. min(x+w, bx)
+        right_x = max(x, bx + bw)                # 按钮框在禁区右侧的露出: max(x, bx+bw) .. x+w
+        above_h = min(y + h, by) - y             # 按钮框在禁区上方的露出: y .. min(y+h, by)
+        below_y = max(y, by + bh)                # 按钮框在禁区下方的露出: max(y, by+bh) .. y+h
+        strips = [(x, y, left_w, h),
+                  (right_x, y, x + w - right_x, h),
+                  (x, y, w, above_h),
+                  (x, below_y, w, y + h - below_y)]
         usable = [s for s in strips
                   if s[2] >= CHAT_BANNER_MIN_CLICKABLE and s[3] >= CHAT_BANNER_MIN_CLICKABLE]
         if not usable:
