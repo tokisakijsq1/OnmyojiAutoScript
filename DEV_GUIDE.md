@@ -34,6 +34,7 @@
 33. [EvoZone 队员收尾死角：判到结束≠能结束，退出后的"陌生页面"要有出口](#33-evozone-队员收尾死角判到结束能结束退出后的陌生页面要有出口2026-11-12)
 34. [超鬼王提供者首跑三连卡死：标注重裁裁到空隙 + 裸数字喂 DigitCounter](#34-超鬼王提供者首跑三连卡死标注重裁裁到空隙--裸数字喂-digitcounter2026-11-12)
 39. [主线剧情 MainStory：按钮交替的连点保护放行、“退不出”不抛卡死、纯图形小模板太泛](#39-主线剧情-mainstory按钮交替的连点保护放行退不出不抛卡死纯图形小模板太泛2026-11-24未实机)
+40. [当期爬塔 2026-12 改版（牌中幻境）：全局素材复用优先、OCR 裁边、入场动画绕开 page 导航](#40-当期爬塔-2026-12-改版牌中幻境全局素材复用优先ocr-裁边入场动画绕开-page-导航2026-12-09未实机)
 
 ---
 
@@ -1648,3 +1649,42 @@ bbox(577,154,44,25) 内 → 34.655/36.446 两次点按钮列期间 OCR 仍能读
   （从 visible 过滤），交给空等 / 返回退路，否则会卡在"可见但不可点"的死循环里。
 - 相关文件：`tasks/MainStory/`（README 有素材验证表与实机待验清单）。oas 进程须重启才生效（第 20 / 35.2 节）。
 
+
+## 40. 当期爬塔 2026-12 改版（牌中幻境）：全局素材复用优先、OCR 裁边、入场动画绕开 page 导航（2026-12-09，未实机）
+
+**改版背景**：当期活动换皮为"牌中幻境"（门票塔）/罪狱试炼（体力塔）/偿还之夜（BOSS，6 天后开启），只做门票塔。
+用户已换 8 个素材（shi/to_battle_main/to_battle_main_2/to_battle_boss/check_battle_main/lock/unlock/climb_mode_pass），
+代码与剩余素材由离线验证适配（7 张实机截图交叉矩阵，`tmp_as_rework/verify_assets*.py` 可复跑）。
+
+- **【方法论】改版适配先测全局素材复用，再考虑裁新模板**：本次"每日门票弹窗红叉"（用户蓝框）
+  实测全局 `I_UI_BACK_RED` 命中 0.961、战斗事件页右上粉叉 0.957、两活动层左上黄返回
+  `I_UI_BACK_YELLOW` 均 0.954——三个"新按钮"零新模板。反过来任务专用素材死了三个：
+  `I_BACK_ARROW` 对新地图页 0.577、`I_RED_EXIT` 全页最高 0.45、`I_BATTLE_PLAQUE(_2)` 最高 0.49，
+  退出链/进图链全部改用全局粉叉+黄返回认层。
+- **【OCR 裁边】门票数 roi 右缘裁掉"0"，同一 roi 一页读对一页读错**：`O_REMAIN_PASS` 旧 roi
+  (1155,18,55,40) 右缘 x=1210，数字"50"实际右沿 ~1218——战斗事件页读到 50、地图页却读"5"。
+  加宽到 (1140,12,90,48) 后两页稳定 50。教训同第 14 节酒壶：**roi 边缘贴数字边沿就是赌博，
+  两侧各留几个像素；"另一页读对了"不代表 roi 没问题**。另按契灵假 0 教训（第 31 节）读到 0 时隔 1s 复读一次再判定。
+- **【导航】入场动画比 page 导航 4s 到达等待窗慢时，别改框架，任务内认层循环替代**：
+  庭院入口点击后新增 ~3s 动画，`_execute_transition` 的 `_wait_for_destination(timeout=4)` 必超时，
+  失败重试还会触发 `close_unknown_pages` 乱点关闭者（含 I_HOME_EXIT 直接退活动）。
+  `Transition` 没有逐边等待字段，加字段要动上游；本次在任务内新增 `goto_climb_act()`
+  （认层循环 + 点 I_SHI 后 sleep(3)），`run()` 里替换 `goto_page_safe(page_climb_act)`。
+  庭院分支要放黄返回分支**前面**（庭院判据 I_CHECK_MAIN 先拦），否则庭院里误点黄返回会点头像。
+- **【框架坑】battle_wait 的 prepare 钩子在 `lock_team=True` 时直接跳过准备阶段**：
+  `OptionPrepareDefault(lock_team=True)` → `_bw_prepare_default` 第一分支直接 `state.done=True`，
+  **永远不会点"准备"按钮**。旧活动点挑战直接进战斗所以没事；新活动点挑战后先进准备页（组队配置页），
+  必须 `get_general_battle_conf` 对 pass 强制 `lock_team_enable=False`，否则战斗永不开始 60s 卡死。
+  注意别顺手把 boss 改掉：boss 开预设时依赖 `lock_team_enable=False` 才会跑 preset 钩子
+  （lock_team=True 会连 preset 事件一起 disable），保持 `not enable_preset` 原语义。
+- **【残留债】assets_extract 漂移俱乐部实锤了一例**：`I_CHECK_ACT_MAIN`/`I_CHECK_BATTLE_MAP`
+  两个 png 在目录里、script_task 在引用，但 image.json/assets.py 里**没有定义**（第 26 节"4 个活定义被删"的成员），
+  旧 exit_activity 一跑就会 AttributeError。本次改版移除引用自然消解；同类悬空引用排查法：
+  `grep self.I_ tasks/xxx/script_task.py` + 对 assets.py hasattr 批量断言（本次 39 个引用全过）。
+- **【余量警报】用户换的新素材也要离线复验**：`I_TO_BATTLE_MAIN`（探索标签）用户按 0.8 标注，
+  实测对提供截图只有 0.809（余量 0.009，火光动画下必闪烁），已降到 0.75（负例最高 0.377）。
+  `I_LOCK` 锁定态无截图可验（页面默认解锁态，与 I_UNLOCK 互斥 0.381 属正常），实机首跑注意。
+  `I_BATTLE_MAIN_TO_RECORDS`（式神录）对新战斗事件页 0.242 失配，开"御魂切换"前必须重裁。
+- **新流程**（详见表内 README）：地图页右上读票 → 点"探索 牌中幻境"行 → 战斗事件页 → 锁阵容 →
+  挑战 → 准备页（框架点准备）→ **不做战斗过程识别**直接等结算（I_GRID_ANCHOR_3 0.918）→
+  自动回地图页再进，至票尽退出。每层判据互斥性已模拟验证（7 页零歧义）。

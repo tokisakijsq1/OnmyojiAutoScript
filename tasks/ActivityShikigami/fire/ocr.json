@@ -19,8 +19,8 @@
   },
   {
     "itemName": "remain_pass",
-    "roiFront": "1155,18,55,40",
-    "roiBack": "1155,18,55,40",
+    "roiFront": "1140,12,90,48",
+    "roiBack": "1140,12,90,48",
     "mode": "Digit",
     "method": "Default",
     "keyword": "",

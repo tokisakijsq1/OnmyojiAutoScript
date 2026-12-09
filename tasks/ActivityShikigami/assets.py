@@ -11,142 +11,132 @@ class ActivityShikigamiAssets:
 
 
 	# Click Rule Assets
-	# description 
+	# random_left 
 	C_RANDOM_LEFT = RuleClick(roi_front=(17,84,104,356), roi_back=(17,81,106,365), name="random_left")
-	# description 
+	# random_right 
 	C_RANDOM_RIGHT = RuleClick(roi_front=(1133,88,131,361), roi_back=(1131,84,133,363), name="random_right")
-	# description 
+	# random_top 
 	C_RANDOM_TOP = RuleClick(roi_front=(126,66,989,58), roi_back=(123,65,991,58), name="random_top")
-	# description 
+	# random_bottom 
 	C_RANDOM_BOTTOM = RuleClick(roi_front=(196,598,581,78), roi_back=(194,597,583,81), name="random_bottom")
-	# description 
+	# random_all 
 	C_RANDOM_ALL = RuleClick(roi_front=(42,94,1207,543), roi_back=(42,94,1207,543), name="random_all")
+	# grid_reward_area 
+	C_GRID_REWARD_AREA = RuleClick(roi_front=(223,56,867,599), roi_back=(223,56,867,599), name="grid_reward_area")
+	# grid_continue 
+	C_GRID_CONTINUE = RuleClick(roi_front=(560,670,160,40), roi_back=(560,670,160,40), name="grid_continue")
 
 
 	# Image Rule Assets
-	# 上锁图标 (2026-10 磐长故地准备页底部"阵容"钻石开关, 锁定态; assets_extract会洗掉需重加)
-	I_LOCK = RuleImage(roi_front=(893,649,31,36), roi_back=(850,620,120,95), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_lock.png")
-	# 还未上锁图片 (2026-10 磐长故地准备页底部"阵容"钻石开关, 解锁态; 与I_LOCK同位不同形)
-	I_UNLOCK = RuleImage(roi_front=(893,649,31,36), roi_back=(850,620,120,95), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_unlock.png")
-	# 活动爬塔标志 
-	I_CLIMB_MODE_PASS = RuleImage(roi_front=(1142,547,21,21), roi_back=(1129,516,45,74), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_climb_mode_pass.png")
-	# 体力爬塔标志 
+	# lock 
+	I_LOCK = RuleImage(roi_front=(884,608,30,32), roi_back=(852,594,226,69), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_lock.png")
+	# unlock 
+	I_UNLOCK = RuleImage(roi_front=(885,608,28,30), roi_back=(850,597,214,61), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_unlock.png")
+	# climb_mode_pass 
+	I_CLIMB_MODE_PASS = RuleImage(roi_front=(1134,595,22,26), roi_back=(1070,493,173,181), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_climb_mode_pass.png")
+	# climb_mode_ap 
 	I_CLIMB_MODE_AP = RuleImage(roi_front=(1093,544,20,20), roi_back=(1055,495,100,100), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_climb_mode_ap.png")
-	# 切换按键 
+	# climb_mode_switch 
 	I_CLIMB_MODE_SWITCH = RuleImage(roi_front=(1236,543,25,26), roi_back=(1174,511,104,82), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_climb_mode_switch.png")
-
-
-	# Image Rule Assets
-	# 进入活动 (2026-10 拾此一瞬 活动入口图标)
-	I_SHI = RuleImage(roi_front=(1187,463,51,36), roi_back=(1165,128,83,393), threshold=0.7, method="Template matching", file="./tasks/ActivityShikigami/as/as_shi.png")
-	# 左上角返回 
+	# shi 
+	I_SHI = RuleImage(roi_front=(1187,463,37,36), roi_back=(1165,128,83,393), threshold=0.7, method="Template matching", file="./tasks/ActivityShikigami/as/as_shi.png")
+	# back_green 
 	I_BACK_GREEN = RuleImage(roi_front=(27,19,34,38), roi_back=(2,1,170,75), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_back_green.png")
-	# 2026-10 活动内左上角"返回庭院"图标(各活动子页面通用, 用于未知页面恢复退出活动)
+	# home_exit 
 	I_HOME_EXIT = RuleImage(roi_front=(94,19,40,38), roi_back=(0,0,250,100), threshold=0.85, method="Template matching", file="./tasks/ActivityShikigami/as/as_home_exit.png")
-	# 2026-10 活动地图页左上角回退箭头(未知页面恢复用)
+	# back_arrow 
 	I_BACK_ARROW = RuleImage(roi_front=(28,22,34,35), roi_back=(0,0,200,100), threshold=0.85, method="Template matching", file="./tasks/ActivityShikigami/as/as_back_arrow.png")
-	# 2026-10 地图页顶部正中"磐长故地"标题(退出链判据; roi_back限顶部中段, 备战页左上同款标题在x<400不会误判)
-	I_CHECK_BATTLE_MAP = RuleImage(roi_front=(592,4,137,33), roi_back=(400,0,480,60), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_map.png")
-	# 2026-10 活动主页左上"拾此一瞬"标题(退出链判据)
-	I_CHECK_ACT_MAIN = RuleImage(roi_front=(146,15,141,40), roi_back=(0,0,500,80), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_act_main.png")
-	# 右上跳过按钮 
+	# skip_button 
 	I_SKIP_BUTTON = RuleImage(roi_front=(1159,37,51,22), roi_back=(1141,27,86,43), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_skip_button.png")
-	# 红色退出 
+	# red_exit 
 	I_RED_EXIT = RuleImage(roi_front=(1162,96,39,38), roi_back=(1120,49,110,135), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_red_exit.png")
-	# 进入主要的战斗界面 (2026-10 磐长故地=门票爬塔入口, 主页下方文字)
-	I_TO_BATTLE_MAIN = RuleImage(roi_front=(818,464,99,23), roi_back=(770,430,200,90), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_main.png")
-	# 进入boss战斗页面 (2026-10 神眸垂世·首领入口, 活动主页右上方块文字)
-	I_TO_BATTLE_BOSS = RuleImage(roi_front=(1062,296,101,28), roi_back=(950,220,330,220), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_boss.png")
-	# description (2026-10 磐长故地战斗准备页判据=右下挑战钻石按钮文字区域; 原门票图标在地图页同位置也出现,不可用作判据)
-	I_CHECK_BATTLE_MAIN = RuleImage(roi_front=(1122,568,96,60), roi_back=(1090,540,180,180), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_main.png")
-	# description (2026-10 神眸垂世BOSS页判据=左上"神眸垂世"标题, boss/boss2双正例1.0)
+	# to_battle_main
+	I_TO_BATTLE_MAIN = RuleImage(roi_front=(300,296,21,50), roi_back=(206,170,165,221), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_main.png")
+	# to_battle_boss 
+	I_TO_BATTLE_BOSS = RuleImage(roi_front=(977,240,23,125), roi_back=(941,196,131,264), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_boss.png")
+	# check_battle_main 
+	I_CHECK_BATTLE_MAIN = RuleImage(roi_front=(1116,548,96,51), roi_back=(1054,482,216,238), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_main.png")
+	# check_battle_boss 
 	I_CHECK_BATTLE_BOSS = RuleImage(roi_front=(98,17,146,39), roi_back=(0,0,420,90), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_check_battle_boss.png")
-	# description (2026-10 准备页底部式神录狐狸图标)
+	# battle_main_to_records 
 	I_BATTLE_MAIN_TO_RECORDS = RuleImage(roi_front=(1014,565,43,40), roi_back=(980,540,100,90), threshold=0.7, method="Template matching", file="./tasks/ActivityShikigami/as/as_battle_main_to_records.png")
-	# description 
-	I_TO_BATTLE_MAIN_2 = RuleImage(roi_front=(15,94,247,38), roi_back=(2,68,311,100), threshold=0.65, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_main_2.png")
-	# 确认跳过 
+	# to_battle_main_2 
+	I_TO_BATTLE_MAIN_2 = RuleImage(roi_front=(23,111,240,37), roi_back=(2,78,320,113), threshold=0.65, method="Template matching", file="./tasks/ActivityShikigami/as/as_to_battle_main_2.png")
+	# confirm_skip 
 	I_CONFIRM_SKIP = RuleImage(roi_front=(707,442,137,38), roi_back=(656,397,231,124), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_confirm_skip.png")
+	# battle_plaque 
+	I_BATTLE_PLAQUE = RuleImage(roi_front=(609,278,12,27), roi_back=(0,0,1280,720), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_battle_plaque.png")
+	# battle_plaque_2 
+	I_BATTLE_PLAQUE_2 = RuleImage(roi_front=(667,388,12,27), roi_back=(0,0,1280,720), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_battle_plaque_2.png")
+	# grid_anchor_1 
+	I_GRID_ANCHOR_1 = RuleImage(roi_front=(107,24,50,31), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_1.png")
+	# grid_anchor_2 
+	I_GRID_ANCHOR_2 = RuleImage(roi_front=(711,501,76,64), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_2.png")
+	# grid_anchor_3 
+	I_GRID_ANCHOR_3 = RuleImage(roi_front=(561,680,160,26), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_3.png")
+	# 2026-10 boss page team unlocked state 
+	I_BOSS_UNLOCK = RuleImage(roi_front=(897,640,39,44), roi_back=(850,620,120,95), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_unlock.png")
+	# 2026-10 boss page team locked state 
+	I_BOSS_LOCK = RuleImage(roi_front=(897,640,39,44), roi_back=(850,620,120,95), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_lock.png")
+	# 2026-10 boss page top-left back arrow 
+	I_BOSS_BACK_ARROW = RuleImage(roi_front=(14,17,56,48), roi_back=(0,0,200,100), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_back_arrow.png")
+	# 2026-10 boss battle golden circle inner core 
+	I_BOSS_BATTLE_ICON = RuleImage(roi_front=(392,24,29,18), roi_back=(330,0,250,90), threshold=0.85, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_battle_icon.png")
+	# 2026-10 boss battle special-suppression fox icon 
+	I_BOSS_BATTLE_ICON_2 = RuleImage(roi_front=(1036,50,77,60), roi_back=(990,30,180,140), threshold=0.85, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_battle_icon_2.png")
+	# 2026-10 boss reward grid continue text anchor 
+	I_GRID_ANCHOR_BOSS = RuleImage(roi_front=(556,679,168,29), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_boss.png")
 
 
 	# Image Rule Assets
-	# description 
+	# pass_1 
 	I_PASS_1 = RuleImage(roi_front=(359,295,100,53), roi_back=(68,203,1138,369), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_1.png")
-	# description 
+	# pass_2 
 	I_PASS_2 = RuleImage(roi_front=(645,224,92,57), roi_back=(98,205,1076,366), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_2.png")
-	# description 
+	# pass_3 
 	I_PASS_3 = RuleImage(roi_front=(648,227,91,55), roi_back=(103,162,1077,416), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_3.png")
-	# description 
+	# pass_4 
 	I_PASS_4 = RuleImage(roi_front=(586,424,100,58), roi_back=(99,194,1080,398), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_4.png")
-	# 箱子 
+	# pass_5 
 	I_PASS_5 = RuleImage(roi_front=(946,415,65,48), roi_back=(97,194,1036,398), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_5.png")
-	# 印记 
+	# pass_6 
 	I_PASS_6 = RuleImage(roi_front=(668,221,54,50), roi_back=(107,159,1012,394), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_6.png")
-	# description 
+	# pass_7 
 	I_PASS_7 = RuleImage(roi_front=(329,233,51,51), roi_back=(95,180,1056,394), threshold=0.65, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_7.png")
-	# 印记选中间的 
+	# pass_8 
 	I_PASS_8 = RuleImage(roi_front=(579,276,100,100), roi_back=(577,296,100,100), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_8.png")
-	# description 
+	# pass_9 
 	I_PASS_9 = RuleImage(roi_front=(558,643,160,44), roi_back=(480,601,306,100), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_9.png")
-	# 印记选左边的 
+	# pass_10 
 	I_PASS_10 = RuleImage(roi_front=(279,309,100,100), roi_back=(291,305,100,100), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_10.png")
-	# 印记选右边的 
+	# pass_11 
 	I_PASS_11 = RuleImage(roi_front=(918,304,100,100), roi_back=(914,308,100,100), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_11.png")
-	# 击败魇兽将直接前往下一层 
+	# pass12 
 	I_PASS12 = RuleImage(roi_front=(870,356,100,50), roi_back=(104,169,1109,425), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass12.png")
-	# 魇兽将的战斗图片 
+	# pass_13 
 	I_PASS_13 = RuleImage(roi_front=(1018,570,100,100), roi_back=(984,538,169,152), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/fire/fire_pass_13.png")
 
 
 	# Ocr Rule Assets
-	# 挑战 (2026-10 磐长故地准备页右下挑战按钮)
+	# fire 
 	O_FIRE = RuleOcr(roi=(1110,560,120,75), area=(1110,560,120,75), mode="Single", method="Default", keyword="挑战", name="fire")
-	# 地图上的战斗按钮 (2026-10 位置不固定, 紧贴红牌内核裁剪+全屏搜索; 牌子带扫光动画, 单模板跨图仅0.81, 双模板命中任一)
-	I_BATTLE_PLAQUE = RuleImage(roi_front=(609,278,12,27), roi_back=(0,0,1280,720), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_battle_plaque.png")
-	I_BATTLE_PLAQUE_2 = RuleImage(roi_front=(667,388,12,27), roi_back=(0,0,1280,720), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/as_battle_plaque_2.png")
-	# 体力的数量检测 
+	# remain_ap 
 	O_REMAIN_AP = RuleOcr(roi=(584,17,63,27), area=(583,16,63,30), mode="Digit", method="Default", keyword="", name="remain_ap")
-	# 活动体力的剩余检测 (2026-10 准备页右上门票数)
-	O_REMAIN_PASS = RuleOcr(roi=(1155,18,55,40), area=(1155,18,55,40), mode="Digit", method="Default", keyword="", name="remain_pass")
-	# 还有多少次购买体力的机会 
+	# remain_pass
+	O_REMAIN_PASS = RuleOcr(roi=(1140,12,90,48), area=(1140,12,90,48), mode="Digit", method="Default", keyword="", name="remain_pass")
+	# remain_buy 
 	O_REMAIN_BUY = RuleOcr(roi=(808,531,39,42), area=(808,531,39,42), mode="DigitCounter", method="Default", keyword="", name="remain_buy")
-	# 活动票数（没有百分比） 
+	# remain_pass2 
 	O_REMAIN_PASS2 = RuleOcr(roi=(750,17,88,29), area=(750,17,88,29), mode="Digit", method="Default", keyword="", name="remain_pass2")
-	# boss剩余攻击次数
+	# remain_boss 
 	O_REMAIN_BOSS = RuleOcr(roi=(970,16,42,29), area=(970,16,42,29), mode="DigitCounter", method="Default", keyword="", name="remain_boss")
-	# 挑战 (2026-10 神眸垂世BOSS页右下挑战按钮)
-	O_FIRE_BOSS = RuleOcr(roi=(1115,585,120,75), area=(1115,585,120,75), mode="Single", method="Default", keyword="挑战", name="fire_boss")
-	# 额外奖励x/100 (2026-10 BOSS页右下角, 结束条件计数; DigitCounter返回(当前,剩余,上限))
-	O_EXTRA_REWARD = RuleOcr(roi=(1084,654,177,42), area=(1084,654,177,42), mode="DigitCounter", method="Default", keyword="", name="extra_reward")
-	# 100体活动门票检测 
+	# remain_ap100 
 	O_REMAIN_AP100 = RuleOcr(roi=(922,21,112,39), area=(913,8,131,62), mode="Digit", method="Default", keyword="", name="remain_ap100")
-	# 进入100体活动标识 
+	# enter_ap100 
 	O_ENTER_AP100 = RuleOcr(roi=(73,98,95,32), area=(5,79,256,108), mode="Single", method="Default", keyword="将魂试炼", name="enter_ap100")
+	# 2026-10 boss page challenge button 
+	O_FIRE_BOSS = RuleOcr(roi=(1115,585,120,75), area=(1115,585,120,75), mode="Single", method="Default", keyword="挑战", name="fire_boss")
+	# 2026-10 boss page extra reward counter x/100 
+	O_EXTRA_REWARD = RuleOcr(roi=(1084,654,177,42), area=(1084,654,177,42), mode="DigitCounter", method="Default", keyword="", name="extra_reward")
 
 
-
-	# Click Rule Assets (以下为 2026-10 手写补充, assets_extract 会洗掉需重加)
-	# 活动大奖励网格页禁区(随机点击排除区, 奖励格子占满中央)
-	C_GRID_REWARD_AREA = RuleClick(roi_front=(223,56,867,599), roi_back=(223,56,867,599), name="grid_reward_area")
-	# 活动大奖励网格页安全点击位(底部"点击屏幕继续")
-	C_GRID_CONTINUE = RuleClick(roi_front=(560,670,160,40), roi_back=(560,670,160,40), name="grid_continue")
-
-	# Image Rule Assets
-	# 活动大奖励网格页识别模板x3(命中任一)
-	I_GRID_ANCHOR_1 = RuleImage(roi_front=(107,24,50,31), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_1.png")
-	I_GRID_ANCHOR_2 = RuleImage(roi_front=(711,501,76,64), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_2.png")
-	I_GRID_ANCHOR_3 = RuleImage(roi_front=(561,680,160,26), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_3.png")
-
-	# Image Rule Assets (以下为 2026-10-20 神眸垂世BOSS模块手写补充, assets_extract 会洗掉需重加)
-	# BOSS页底部阵容开关解锁态 (图2实裁, 与I_UNLOCK同位不同形; 与I_BOSS_LOCK互斥0.47)
-	I_BOSS_UNLOCK = RuleImage(roi_front=(897,640,39,44), roi_back=(850,620,120,95), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_unlock.png")
-	# BOSS页底部阵容开关锁定态 (图5实裁, 与I_LOCK同位不同形)
-	I_BOSS_LOCK = RuleImage(roi_front=(897,640,39,44), roi_back=(850,620,120,95), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_lock.png")
-	# BOSS页左上回退箭头 (与活动主页同款, 由I_CHECK_BATTLE_BOSS分支先门控再点)
-	I_BOSS_BACK_ARROW = RuleImage(roi_front=(14,17,56,48), roi_back=(0,0,200,100), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_back_arrow.png")
-	# BOSS战斗中判据1: 顶部金圆图标内核 (三帧战斗全1.0, 动画光效取内核; 负例max 0.73故阈值0.85)
-	I_BOSS_BATTLE_ICON = RuleImage(roi_front=(392,24,29,18), roi_back=(330,0,250,90), threshold=0.85, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_battle_icon.png")
-	# BOSS战斗中判据2: 右上"特殊压制"狐狸图标 (跨帧0.999, 负例max 0.51)
-	I_BOSS_BATTLE_ICON_2 = RuleImage(roi_front=(1036,50,77,60), roi_back=(990,30,180,140), threshold=0.85, method="Template matching", file="./tasks/ActivityShikigami/as/as_boss_battle_icon_2.png")
-	# BOSS大奖励网格页锚点("点击屏幕继续", 与I_GRID_ANCHOR_3同位置不同帧裁剪, 互为动画冗余)
-	I_GRID_ANCHOR_BOSS = RuleImage(roi_front=(556,679,168,29), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/as_grid_anchor_boss.png")

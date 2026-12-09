@@ -155,7 +155,8 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         #
         for climb_type in self.conf.general_climb.run_sequence_v:
             # 进入到活动的主页面，不是具体的战斗页面
-            self.goto_page_safe(game.page_climb_act)
+            # 2026-12 改版: 庭院入口新增入场动画, page导航4s等待窗不够, 改任务内认层循环(点入口后等3s)
+            self.goto_climb_act()
             try:
                 method_func = getattr(self, f'_run_{climb_type}')
                 method_func()
@@ -187,6 +188,40 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
             self.recover_leftover_battle()
             self.goto_page(page)
 
+    def goto_climb_act(self):
+        """
+        2026-12 改版: 庭院入口点击后新增入场动画(~3s), page导航的4s到达等待窗不够,
+        不走 goto_page, 任务内认层循环到活动页1(I_TO_BATTLE_MAIN"探索"标签判据);
+        途中剧情动画/每日门票弹窗(获得奖励+归席补给粉叉)走跳过链
+        已在活动内部页(战斗事件/BOSS/地图)时先退出到活动页1, 各爬塔类型共用
+        """
+        logger.hr('Goto climb activity main', 2)
+        for _ in range(12):
+            self.screenshot()
+            if self.appear(self.I_TO_BATTLE_MAIN):
+                return
+            # 上次异常退出可能停在战斗中, 先接管打完 (与 goto_page_safe 同职责)
+            if self.recover_leftover_battle():
+                continue
+            if self.skip_story():
+                sleep(1)
+                continue
+            if self.appear(self.I_CHECK_BATTLE_BOSS):
+                self.appear_then_click(self.I_BOSS_BACK_ARROW, interval=1.5)
+                sleep(1)
+                continue
+            # 庭院: 点入口后等3s再识别 (入场动画)
+            if self.appear(self.I_CHECK_MAIN):
+                self.appear_then_click(self.I_SHI, interval=2)
+                sleep(3)
+                continue
+            # 地图页: 左上黄返回回活动页1 (战斗事件页无黄返回, 粉叉已在跳过链里点掉)
+            if self.appear_then_click(self.I_UI_BACK_YELLOW, interval=1.5):
+                sleep(1)
+                continue
+            sleep(1)
+        logger.warning('goto_climb_act: act main not confirmed after 12 rounds')
+
     def recover_leftover_battle(self) -> bool:
         """
         残留的战斗准备(含节点连战自动进入的"准备"阶段)/战斗中界面: 用本任务的战斗流程接管打完
@@ -216,10 +251,11 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
     def _run_pass(self):
         """
             更新前请先看 ./README.md
+        2026-12 改版流程: 地图页右上读门票(O_REMAIN_PASS) -> 点"探索 牌中幻境"行(I_TO_BATTLE_MAIN_2)
+        进战斗事件页 -> 锁阵容 -> 点挑战 -> 准备页(框架点准备) -> 等战斗结束奖励结算(不做战斗过程识别)
+        -> 自动回地图页, 循环至门票耗尽; 战斗事件页不能切体力爬塔, 模式切换已停用
         """
         logger.hr(f'Start run climb type PASS', 1)
-        # 2026-10 改版: 主页点"磐长故地" -> 地图页ocr点"战斗" -> 准备页(右上门票标志为判据)
-        # 门票/体力不可在界面内直接切换, 无模式切换步骤
         self.enter_climb_battle()
         self.switch_soul(self.I_BATTLE_MAIN_TO_RECORDS, self.I_CHECK_BATTLE_MAIN)
 
@@ -233,29 +269,39 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
                 continue
             if self.ui_reward_appear_click():
                 continue
+            # 战后大奖励网格页保险 (battle_wait 结算钩子漏网时兜底翻页)
+            if self.reward_grid_appear():
+                self.click(self.C_GRID_CONTINUE, interval=2)
+                continue
             if not ocr_limit_timer.reached():
                 continue
             ocr_limit_timer.reset()
-            if not self.ocr_appear(self.O_FIRE):
-                # 战后节点连战会直接进到下一场的准备阶段(按钮从"挑战"变"准备"), 先让 battle_wait 接管
-                if self.recover_leftover_battle():
-                    continue
-                # 其余情况退回地图页/活动主页, 点战斗牌或磐长故地重新进入准备页; 公告/剧情动画走跳过链
-                if (self.skip_story()
-                        or self.appear_then_click(self.I_BATTLE_PLAQUE, interval=4)
-                        or self.appear_then_click(self.I_BATTLE_PLAQUE_2, interval=4)
-                        or self.appear_then_click(self.I_TO_BATTLE_MAIN, interval=4)):
-                    continue
+            # 战斗事件页: 先读门票(右上同位, 兜住enter_climb_battle直接进本页没经过地图页读票的场景),
+            # 再锁阵容 -> 点挑战开打 (战斗过程不识别, battle_wait 直接等结算)
+            if self.appear(self.I_CHECK_BATTLE_MAIN):
+                if not self.check_tickets_enough():
+                    logger.warning(f'No tickets left, wait for next time')
+                    break
+                self.lock_team(self.conf.general_battle)
+                if self.conf.general_climb.random_sleep:
+                    random_sleep(probability=0.2)
+                self.start_battle_pass()
                 continue
-            #  --------------------------------------------------------------
-            self.lock_team(self.conf.general_battle)
-            if not self.check_tickets_enough():
-                logger.warning(f'No tickets left, wait for next time')
-                break
-            if self.conf.general_climb.random_sleep:
-                random_sleep(probability=0.2)
-            if self.start_battle():
+            # 地图页: 右上读门票, 耗尽退出; 否则进战斗事件页
+            if self.appear(self.I_TO_BATTLE_MAIN_2):
+                if not self.check_tickets_enough():
+                    logger.warning(f'No tickets left, wait for next time')
+                    break
+                self.appear_then_click(self.I_TO_BATTLE_MAIN_2, interval=1.5)
+                sleep(1)
                 continue
+            # 转场/剧情/每日门票弹窗走跳过链; 不在两层时从活动页1/庭院重新进入
+            if self.skip_story():
+                continue
+            if (self.appear_then_click(self.I_TO_BATTLE_MAIN, interval=4)
+                    or self.appear_then_click(self.I_SHI, interval=4)):
+                continue
+            continue
 
         self.exit_activity()
 
@@ -267,7 +313,7 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         self.ui_clicks([self.I_TO_BATTLE_MAIN, self.I_TO_BATTLE_MAIN_2],
                        stop=self.I_CHECK_BATTLE_MAIN, interval=1)
         self.switch_soul(self.I_BATTLE_MAIN_TO_RECORDS, self.I_CHECK_BATTLE_MAIN)
-        self.switch_climb_mode_in_game('ap')
+        # 2026-12 改版: 界面内不能切换体力爬塔, switch_climb_mode_in_game 已删除
 
         ocr_limit_timer = Timer(1).start()
         while 1:
@@ -386,20 +432,27 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
 
     def enter_climb_battle(self):
         """
-        2026-10 改版后的进战路径: 活动主页 -> 磐长故地(图) -> 地图页"战斗"牌(位置不固定,模板+大roi) -> 战斗准备页
+        2026-12 改版进战路径: 活动页1点"探索"(牌中幻境红框) -> 地图页点"探索 牌中幻境"行 -> 战斗事件页
+        活动页1->地图页可能播剧情动画(跳过链处理); 每日门票弹窗(获得奖励+归席补给粉叉)同链处理
         """
         while 1:
             self.screenshot()
             if self.appear(self.I_CHECK_BATTLE_MAIN):
-                break
-            # 进图时可能弹公告/播剧情动画, 跳过链处理(粉叉/跳过/确认/奖励弹窗)
+                return
             if self.skip_story():
+                sleep(1)
                 continue
-            if self.appear_then_click(self.I_TO_BATTLE_MAIN, interval=1):
+            if self.appear_then_click(self.I_TO_BATTLE_MAIN_2, interval=1.5):
+                sleep(1)
                 continue
-            if (self.appear_then_click(self.I_BATTLE_PLAQUE, interval=1.2)
-                    or self.appear_then_click(self.I_BATTLE_PLAQUE_2, interval=1.2)):
+            if self.appear_then_click(self.I_TO_BATTLE_MAIN, interval=1.5):
+                sleep(1)
                 continue
+            # 庭院兜底: 入口动画等3s
+            if self.appear_then_click(self.I_SHI, interval=2):
+                sleep(3)
+                continue
+            sleep(1)
 
     def skip_story(self) -> bool:
         """
@@ -443,6 +496,19 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         # 运行战斗
         return self.run_battle_wait()
 
+    def start_battle_pass(self):
+        """
+        2026-12 门票爬塔开战: 战斗事件页点"挑战"直到按钮消失(进准备页), 之后不做战斗过程识别,
+        直接 run_battle_wait: 框架点"准备"(prepare options 已按 pass 关掉锁队跳过) -> 等战斗结束
+        奖励结算(I_GRID_ANCHOR_3"点击屏幕继续") -> 自动回地图页
+        """
+        for _ in range(5):
+            self.screenshot()
+            if not self.ocr_appear(self.O_FIRE):
+                break
+            self.ocr_appear_click(self.O_FIRE, interval=2)
+        return self.run_battle_wait()
+
     # @battle_wait_strategy(success='activity')
     # def battle_wait(self, *args, **kwargs):
     #     return self.battle_wait_with_strategy(*args, **kwargs)
@@ -464,14 +530,8 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
             self.run_switch_soul(group_team)
         self.ui_click(self.I_UI_BACK_YELLOW, stop=cur_img, interval=1)
 
-    def switch_climb_mode_in_game(self, mode: str = 'ap'):
-        map_check = {
-            'ap': self.I_CLIMB_MODE_AP,
-            'pass': self.I_CLIMB_MODE_PASS,
-        }
-        logger.info(f'Switch climb mode to {mode}')
-        self.ui_click(self.I_CLIMB_MODE_SWITCH, stop=map_check[mode], interval=1.9)
-
+    # 2026-12 改版: switch_climb_mode_in_game 已删除, 门票/体力爬塔不能在界面内直接切换
+    # (climb_mode_switch/climb_mode_ap 素材随之废弃; climb_mode_pass 现为挑战按钮下的门票x1图标)
     def lock_team(self, battle_conf: GeneralBattleConfig):
         """
         点挑战前检查阵容锁定状态 (2026-10 准备页/BOSS页底部"阵容"钻石开关):
@@ -510,25 +570,18 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
 
     def exit_activity(self):
         """
-        2026-10 改版退出链 (确定性走层, 不依赖页面导航):
-        备战页 --back_yellow--> 地图页(I_CHECK_BATTLE_MAP) --I_BACK_ARROW--> 活动主页(I_CHECK_ACT_MAIN) --back_yellow--> 庭院(I_CHECK_MAIN)
+        2026-12 改版退出链 (认层循环, 每次点击后等转场再认层):
+        战斗事件页 --右上粉叉(I_UI_BACK_RED, 新页命中0.957)--> 地图页 --左上黄返回--> 活动页1 --左上黄返回--> 庭院(I_CHECK_MAIN)
+        BOSS页(神眸垂世)仍走左上回退箭头; 途中公告/剧情/每日门票弹窗走跳过链
+        旧版 I_BACK_ARROW(新地图页0.577失配)/I_CHECK_ACT_MAIN/I_CHECK_BATTLE_MAP 分支随改版移除
         """
         logger.hr('Exit climb activity', 2)
-        for _ in range(8):
+        for _ in range(10):
             self.screenshot()
             if self.appear(self.I_CHECK_MAIN):
                 logger.info('Arrived main page')
                 return
-            # 途中遇到公告弹窗/剧情动画(跳过->确认跳过->奖励弹窗->粉叉)一路处理
             if self.skip_story():
-                sleep(1)
-                continue
-            if self.appear(self.I_CHECK_ACT_MAIN):
-                self.appear_then_click(self.I_UI_BACK_YELLOW, interval=1.5)
-                sleep(1)
-                continue
-            if self.appear(self.I_CHECK_BATTLE_MAP):
-                self.appear_then_click(self.I_BACK_ARROW, interval=1.5)
                 sleep(1)
                 continue
             # 神眸垂世BOSS页: 左上回退箭头回活动主页 (2026-10)
@@ -536,27 +589,39 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
                 self.appear_then_click(self.I_BOSS_BACK_ARROW, interval=1.5)
                 sleep(1)
                 continue
-            # 其余层(备战页等): 左上黄色返回, 没有则试回退箭头
+            # 地图页/活动页1 同款左上黄返回 (两页均0.954)
             if self.appear_then_click(self.I_UI_BACK_YELLOW, interval=1.5):
                 sleep(1)
                 continue
+            # 其余层兜底: 回退箭头
             self.appear_then_click(self.I_BACK_ARROW, interval=1.5)
             sleep(1)
-        logger.warning('exit_activity: main page not confirmed after 8 rounds')
+        logger.warning('exit_activity: main page not confirmed after 10 rounds')
 
     def check_tickets_enough(self) -> bool:
         """
         判断当前爬塔门票是否足够
+        2026-12 pass: 地图页/战斗事件页右上角读数(O_REMAIN_PASS, 两页同位), 读到0时隔1s复读
+        一次再判定, 防弹窗/转场帧遮挡误读成假0提前收工 (契灵假0教训); 地图页没有挑战按钮,
+        不再做旧版的 O_FIRE 在场门控
+        ap/boss/ap100: 保持旧活动流程判据不动
         :return: True 可以运行 or False
         """
+        if self.climb_type == 'pass':
+            remain_times = self.O_REMAIN_PASS.ocr_digit(self.device.image)
+            if remain_times > 0:
+                return True
+            sleep(1)
+            self.screenshot()
+            remain_times = self.O_REMAIN_PASS.ocr_digit(self.device.image)
+            logger.info(f'Remain tickets: {remain_times}')
+            return remain_times > 0
         logger.hr(f'Check {self.climb_type} tickets')
         if not self.wait_until_appear(self.O_FIRE, wait_time=3):
             logger.warning(f'Detect fire fail, try reidentify')
             return False
         self.screenshot()
         remain_times = 0
-        if self.climb_type == 'pass':
-            remain_times = self.O_REMAIN_PASS.ocr_digit(self.device.image)
         if self.climb_type == 'ap':
             remain_times = self.O_REMAIN_AP.ocr_digit(self.device.image)
         if self.climb_type == 'boss':
@@ -570,7 +635,14 @@ class ScriptTask(StateMachine, GameUi, ActivityBattle, Battle, BaseActivity, Swi
         self.conf.validate_switch_preset()
         enable_preset = getattr(self.conf.general_battle, f'enable_{self.climb_type}_preset', False)
         group, team = getattr(self.conf.switch_soul_config, f'{self.climb_type}_group_team').split(',')
-        return gbc(lock_team_enable=not enable_preset,
+        # 2026-12 门票爬塔点挑战后先进准备页(需点"准备"开打): prepare 的 lock_team 跳过会让框架
+        # 不点准备而卡死, pass 强制 False 让 prepare 钩子点准备;
+        # boss/ap 是点挑战直接进战斗, 保持原语义(未开预设时跳过准备阶段)
+        if self.climb_type == 'pass':
+            lock_team_enable = False
+        else:
+            lock_team_enable = not enable_preset
+        return gbc(lock_team_enable=lock_team_enable,
                    preset_enable=enable_preset,
                    preset_group=group if enable_preset else 1,
                    preset_team=team if enable_preset else 1,
